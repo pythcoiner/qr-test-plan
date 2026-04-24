@@ -37,11 +37,15 @@ scenarios as `## Scenario N:` blocks. Checkbox legend:
 
 Parse `$ARGUMENTS` as `<subcommand> [args...]`.
 
-- Empty, `help`, `-h`, or `--help` → print the usage block below
-  verbatim (as a code-fenced block, like a CLI), then stop.
-- Unknown subcommand → print usage, then stop.
+- Empty, `help`, `-h`, or `--help` → print the usage block below,
+  then append a dynamic **"Scenarios in current plan"** section
+  built by scanning `.cm/spec/TESTING_PLAN.md` for `## Scenario N:
+  <name>` headings (one line per scenario: number, name, and step
+  count). If the plan doesn't exist, note that and suggest
+  `/qrtest init`. Stop.
+- Unknown subcommand → print usage + dynamic scenario list, stop.
 - `<subcommand> -h` or `<subcommand> --help` → print that
-  subcommand's section below, then stop.
+  subcommand's section below, stop.
 - Otherwise, route to the matching "Subcommand:" section below.
 
 ```
@@ -62,8 +66,12 @@ Subcommands:
   fixture rm     <label>           delete a fixture (warn on scenario refs)
   fixture list                     dump labels + type + size
 
-  scenario add   <name>            new `## Scenario N: <name>` block +
+  scenario add    <name>           new `## Scenario N: <name>` block +
                                    empty Step 1
+  scenario list                    list all scenarios + step counts
+  scenario show   <name>           print the scenario's step titles +
+                                   per-step outcome summary
+                                   ([ ]/[x]/[!]/[~] counts)
   scenario rename <old> <new>      rename a scenario heading
   scenario rm     <name>           delete a scenario (and all its steps)
 
@@ -71,6 +79,9 @@ Subcommands:
                                    scaffold `### Step N.M: <title>` with
                                    context + bullet slot + `#### QR:` per
                                    fixture + empty `[ ]` outcome checklist
+  step list  <scenario>            list steps of a scenario (title + outcome summary)
+  step show  <scenario>/<step>     print one step's full body (context,
+                                   bullets, QR refs, outcomes)
   step edit  <scenario>/<step>     add/remove checkboxes, reword context
                                    (never touches [x]/[!]/[~] state)
   step rm    <scenario>/<step>     delete a step
@@ -82,6 +93,27 @@ Subcommands:
 
 Run `/qrtest <subcommand> --help` for details on a specific subcommand.
 ```
+
+After the static block above, append a dynamic listing parsed from
+the current project's plan (if `.cm/spec/TESTING_PLAN.md` exists):
+
+```
+Scenarios in current plan (.cm/spec/TESTING_PLAN.md):
+  1. Bootstrap + singlesig signing        (4 steps, 3 pass, 1 pending)
+  2. Multisig happy path                  (3 steps, all pending)
+  3. Attacker UTXO swap → harness         (1 step, pending)
+
+Total: 3 scenarios, 8 steps.
+Run `/qrtest scenario show <N>` or `/qrtest scenario show <name>` to
+drill in.
+```
+
+The listing is built by:
+1. Scan `## Scenario <N>: <name>` headings.
+2. For each scenario, count `### Step N.M:` subheadings.
+3. Count checkbox states across all steps in the scenario:
+   `[ ]` → pending, `[x]` → pass, `[!]` → fail, `[~]` → blocked.
+4. Format one line per scenario. Truncate long names to fit.
 
 ---
 
@@ -204,6 +236,20 @@ starts from and what it validates overall.]
 - [ ] set PIN → confirm
 ```
 
+### scenario list
+
+Scan `.cm/spec/TESTING_PLAN.md` for `## Scenario <N>: <name>` headings.
+Print one line per scenario: number, name, step count, outcome summary
+(counts of `[ ]` / `[x]` / `[!]` / `[~]` across the scenario's steps).
+
+### scenario show `<name|number>`
+
+Locate by number or case-insensitive substring on the name. Print the
+scenario header + preamble prose, then per step: the title, a one-line
+outcome summary, and the fixture labels referenced (parsed from each
+inner `#### QR:` marker). Omit rendered QR blocks and step prose
+bodies — use `step show` for the full body.
+
 ### scenario rename `<old>` `<new>`
 
 Rewrite the `## Scenario <N>: <old>` heading in-place.
@@ -218,7 +264,20 @@ referenced by its steps before deleting.
 
 ## Subcommand: step
 
-Sub-dispatch on second arg: `add` / `edit` / `rm`.
+Sub-dispatch on second arg: `add` / `list` / `show` / `edit` / `rm`.
+
+### step list `<scenario>`
+
+Locate the scenario (by number or substring on name). For each
+`### Step N.M: <title>` inside it, print: step number, title,
+one-line outcome summary, and fixture labels referenced.
+
+### step show `<scenario>/<step>`
+
+Locate the scenario, then the step inside it (`<step>` may be `N.M`
+or a substring of the title). Print the step's full body verbatim:
+title, context prose, input/output bullets, the rendered QR block(s),
+and the outcome checklist with current state.
 
 ### step add `<scenario>` `<title>` `[fixture_label...]`
 
