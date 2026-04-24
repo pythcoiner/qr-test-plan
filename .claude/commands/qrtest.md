@@ -25,7 +25,7 @@ half-block libs in `scripts/lib/`.
 
 ## Plan file
 
-`.cm/spec/TESTING_PLAN.md` — one file per project, contains all
+`plans/TESTING_PLAN.md` — one file per project, contains all
 scenarios as `## Scenario N:` blocks. Checkbox legend:
 
 - `[ ]` — not run yet
@@ -39,7 +39,7 @@ Parse `$ARGUMENTS` as `<subcommand> [args...]`.
 
 - Empty, `help`, `-h`, or `--help` → print the usage block below,
   then append a dynamic **"Scenarios in current plan"** section
-  built by scanning `.cm/spec/TESTING_PLAN.md` for `## Scenario N:
+  built by scanning `plans/TESTING_PLAN.md` for `## Scenario N:
   <name>` headings (one line per scenario: number, name, and step
   count). If the plan doesn't exist, note that and suggest
   `/qrtest init`. Stop.
@@ -56,7 +56,7 @@ Usage:
   /qrtest [-h | --help | help]      show this help
 
 Subcommands:
-  init                             bootstrap test-fixtures/ + .cm/spec/
+  init                             bootstrap test-fixtures/ + plans/
                                    in the current project
 
   fixture add    <label>           interactively add a fixture to
@@ -95,10 +95,10 @@ Run `/qrtest <subcommand> --help` for details on a specific subcommand.
 ```
 
 After the static block above, append a dynamic listing parsed from
-the current project's plan (if `.cm/spec/TESTING_PLAN.md` exists):
+the current project's plan (if `plans/TESTING_PLAN.md` exists):
 
 ```
-Scenarios in current plan (.cm/spec/TESTING_PLAN.md):
+Scenarios in current plan (plans/TESTING_PLAN.md):
   1. Bootstrap + singlesig signing        (4 steps, 3 pass, 1 pending)
   2. Multisig happy path                  (3 steps, all pending)
   3. Attacker UTXO swap → harness         (1 step, pending)
@@ -122,7 +122,7 @@ The listing is built by:
 Bootstrap a qr-test-plan workspace in the current project.
 
 1. Check preconditions:
-   - If `test-fixtures/manifest.yaml` or `.cm/spec/TESTING_PLAN.md`
+   - If `test-fixtures/manifest.yaml` or `plans/TESTING_PLAN.md`
      already exist, print them and ask before overwriting.
    - Confirm Python venv exists at `scripts/.venv`, or prompt the
      user to run `python3 -m venv scripts/.venv && scripts/.venv/bin/pip install -r scripts/requirements.txt`.
@@ -135,7 +135,7 @@ Bootstrap a qr-test-plan workspace in the current project.
    ├── manifest.yaml        # empty `fixtures: []`
    └── raw/                 # empty dir for binary payloads
 
-   .cm/spec/
+   plans/
    └── TESTING_PLAN.md      # skeleton (see below)
    ```
 
@@ -191,7 +191,7 @@ the user can confirm before any plan gets regenerated.
 ### fixture edit `<label>`
 
 Operate on a single manifest entry:
-- rename: update label, scan `.cm/spec/TESTING_PLAN.md` for
+- rename: update label, scan `plans/TESTING_PLAN.md` for
   `#### QR: \`<old>\`` markers and update them.
 - change encoding: update the `encoding:` field; regenerate QR
   blocks that reference this label (same as `regen` but scoped).
@@ -199,7 +199,7 @@ Operate on a single manifest entry:
 
 ### fixture rm `<label>`
 
-1. Grep `.cm/spec/TESTING_PLAN.md` for `#### QR: \`<label>\``.
+1. Grep `plans/TESTING_PLAN.md` for `#### QR: \`<label>\``.
 2. If any scenario/step references it, list them and ask for
    confirmation.
 3. Remove the manifest entry and delete `raw/<label>.bin` if
@@ -238,7 +238,7 @@ starts from and what it validates overall.]
 
 ### scenario list
 
-Scan `.cm/spec/TESTING_PLAN.md` for `## Scenario <N>: <name>` headings.
+Scan `plans/TESTING_PLAN.md` for `## Scenario <N>: <name>` headings.
 Print one line per scenario: number, name, step count, outcome summary
 (counts of `[ ]` / `[x]` / `[!]` / `[~]` across the scenario's steps).
 
@@ -328,7 +328,7 @@ next `### Step` (or next `## Scenario`, or EOF).
 ## Subcommand: regen
 
 Regenerate every `#### QR: \`<label>\`` block in
-`.cm/spec/TESTING_PLAN.md`.
+`plans/TESTING_PLAN.md`.
 
 Implementation:
 1. Read the plan file.
@@ -365,7 +365,7 @@ default.
   scenario or step — only add new `[ ]` lines or edit descriptive
   prose. When in doubt, show the user the diff and ask.
 - **Never touch files outside `test-fixtures/`, `scripts/`, or
-  `.cm/spec/`** unless the user explicitly asks. In particular,
+  `plans/`** unless the user explicitly asks. In particular,
   don't touch `main/`, `components/`, `simulator/`, CI files, or
   the rest of the host project.
 - **Prefer the Python tools over manual markdown construction.**
@@ -380,4 +380,4 @@ default.
   embit, bip-utils).
 - The target project has (or `init` will create):
   - `test-fixtures/manifest.yaml`
-  - `.cm/spec/TESTING_PLAN.md`
+  - `plans/TESTING_PLAN.md`

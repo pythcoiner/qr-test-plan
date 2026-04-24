@@ -44,12 +44,12 @@ qr-test-plan/
 │   ├── manifest.yaml             — fixture registry
 │   ├── REFERENCES.md             — reference addresses / paths / xpubs
 │   └── raw/*.bin                 — binary payloads
-└── .cm/spec/TESTING_PLAN.md      — the plan itself
+└── plans/TESTING_PLAN.md      — the plan itself
 ```
 
-`test-fixtures/` and `.cm/` are seeded with Kern's descriptor-rework
-test material as a working example. Use them as-is for inspection,
-or clear them and run `/qrtest init` to start fresh.
+`test-fixtures/` and `plans/TESTING_PLAN.md` are seeded with Kern's
+descriptor-rework test material as a working example. Use them as-is
+for inspection, or clear them and run `/qrtest init` to start fresh.
 
 ## Two ways to use
 
@@ -101,7 +101,7 @@ scripts/.venv/bin/python3 scripts/gen-qr.py --all
 - Never overwrite `[x]` / `[!]` / `[~]` checkbox state when editing a
   scenario or step.
 - Never touch files outside `test-fixtures/`, `scripts/`, or
-  `.cm/spec/` unless the user explicitly asks.
+  `plans/` unless the user explicitly asks.
 
 ## Roadmap (not yet implemented)
 
