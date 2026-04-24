@@ -37,31 +37,50 @@ scenarios as `## Scenario N:` blocks. Checkbox legend:
 
 Parse `$ARGUMENTS` as `<subcommand> [args...]`.
 
-- Empty or `help` → print the usage block below, stop.
-- Unknown subcommand → print usage, stop.
+- Empty, `help`, `-h`, or `--help` → print the usage block below
+  verbatim (as a code-fenced block, like a CLI), then stop.
+- Unknown subcommand → print usage, then stop.
+- `<subcommand> -h` or `<subcommand> --help` → print that
+  subcommand's section below, then stop.
 - Otherwise, route to the matching "Subcommand:" section below.
 
 ```
-Usage: /qrtest <subcommand> [args...]
+qrtest — build and maintain QR-driven manual test plans.
 
-  init                          bootstrap test-fixtures/ + .cm/spec/ in the current project
-  fixture add   <label>         interactively add a fixture to manifest.yaml
-  fixture edit  <label>         rename / change encoding / repoint source
-  fixture rm    <label>         delete a fixture (warn on scenario refs)
-  fixture list                  dump labels + type + size
-  scenario add    <name>        new `## Scenario N: <name>` block + empty Step 1
-  scenario rename <old> <new>   rename a scenario heading
-  scenario rm     <name>        delete a scenario (and all its steps)
-  step add  <scenario> <title> [fixture_label...]
-                                scaffold a `### Step N.M: <title>` with
-                                context + bullet slot + `#### QR:` per
-                                fixture + empty `[ ]` outcome checklist
-  step edit <scenario>/<step>   add/remove checkboxes, reword context
-                                (never touches [x]/[!]/[~] state)
-  step rm   <scenario>/<step>   delete a step
-  regen                         re-render every `#### QR: <label>` block
-                                via gen-qr.py; preserves surrounding
-                                prose + checkbox state byte-for-byte
+Usage:
+  /qrtest <subcommand> [args...]
+  /qrtest [-h | --help | help]      show this help
+
+Subcommands:
+  init                             bootstrap test-fixtures/ + .cm/spec/
+                                   in the current project
+
+  fixture add    <label>           interactively add a fixture to
+                                   manifest.yaml
+  fixture edit   <label>           rename / change encoding / repoint
+                                   source
+  fixture rm     <label>           delete a fixture (warn on scenario refs)
+  fixture list                     dump labels + type + size
+
+  scenario add   <name>            new `## Scenario N: <name>` block +
+                                   empty Step 1
+  scenario rename <old> <new>      rename a scenario heading
+  scenario rm     <name>           delete a scenario (and all its steps)
+
+  step add   <scenario> <title> [fixture_label...]
+                                   scaffold `### Step N.M: <title>` with
+                                   context + bullet slot + `#### QR:` per
+                                   fixture + empty `[ ]` outcome checklist
+  step edit  <scenario>/<step>     add/remove checkboxes, reword context
+                                   (never touches [x]/[!]/[~] state)
+  step rm    <scenario>/<step>     delete a step
+
+  regen                            re-render every `#### QR: <label>`
+                                   block via gen-qr.py; preserves
+                                   surrounding prose + checkbox state
+                                   byte-for-byte
+
+Run `/qrtest <subcommand> --help` for details on a specific subcommand.
 ```
 
 ---
