@@ -82,6 +82,18 @@ fixtures:
     from_file: test-fixtures/raw/psbt_E_wsh_multisig.bin
     note: P2WSH 2-of-2 spend at m/48'/0'/0'/2'/0/0; needs desc_wsh_2of2 registered first (§5).
 
+  - label: psbt_L_multisource_singlesig
+    type: psbt
+    encoding: bbqr
+    from_file: test-fixtures/raw/psbt_L_multisource_singlesig.bin
+    note: Two owned inputs at m/84'/0'/0'/0/0 (acct 0) + m/84'/0'/3'/0/12 (acct 3) — exercises per-source review row.
+
+  - label: psbt_M_mixed_singlesig_multisig
+    type: psbt
+    encoding: bbqr
+    from_file: test-fixtures/raw/psbt_M_mixed_singlesig_multisig.bin
+    note: Singlesig (m/84'/0'/0'/0/0) + multisig (m/48'/0'/0'/2'/0/0); needs ms_2of2 registered.
+
   - label: psbt_F_nonstandard_purpose
     type: psbt
     encoding: auto

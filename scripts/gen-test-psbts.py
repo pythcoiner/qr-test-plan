@@ -89,6 +89,7 @@ def build_psbt(
     harness_out_path: str | None = None,
     swap_utxo_script: bool = False,
     extra_external_input: bool = False,
+    extra_owned_input_path: str | None = None,
     extra_change_path: str | None = None,
 ) -> bytes:
     """Build a single-input PSBT with our keypath, optionally with a second
@@ -182,8 +183,33 @@ def build_psbt(
             )
         )
 
+    # Second OWNED input on a different signing source (e.g. different
+    # account or script type). Used by psbt_L to exercise the per-source
+    # "Inputs(N): <amount> from <source>" review row when the same PSBT
+    # has owned inputs under two distinct policies.
+    extra_owned_pub = None
+    extra_owned_path_ints = None
+    extra_owned_purpose = None
+    extra_owned_spk = None
+    if extra_owned_input_path is not None:
+        extra_owned_path_ints = parse_path(extra_owned_input_path)
+        extra_owned_purpose = (extra_owned_path_ints[0] & 0x7FFFFFFF) \
+            if extra_owned_path_ints[0] & 0x80000000 else extra_owned_path_ints[0]
+        extra_owned_child = derive(root, extra_owned_path_ints)
+        extra_owned_pub = extra_owned_child.key.get_public_key()
+        extra_owned_spk = script_pubkey_for_purpose(extra_owned_pub, extra_owned_purpose)
+        inputs_list.append(
+            TransactionInput(
+                txid=fake_prevout_txid(label + "_owned2"),
+                vout=0,
+                sequence=0xFFFFFFFD,
+            )
+        )
+
     total_input = INPUT_VALUE_SATS + (
         EXTRA_INPUT_VALUE_SATS if extra_external_input else 0
+    ) + (
+        EXTRA_INPUT_VALUE_SATS if extra_owned_input_path is not None else 0
     )
     outputs = [
         TransactionOutput(
@@ -290,6 +316,26 @@ def build_psbt(
             script_pubkey=extra_input_spk,
         )
 
+    # --- optional second OWNED input scope (psbt_L)
+    if extra_owned_input_path is not None:
+        eo_idx = len(inputs_list) - 1
+        iscope_eo = psbt_obj.inputs[eo_idx]
+        iscope_eo.witness_utxo = TransactionOutput(
+            value=EXTRA_INPUT_VALUE_SATS,
+            script_pubkey=extra_owned_spk,
+        )
+        if extra_owned_purpose == 86:
+            xonly = ec.PublicKey.from_xonly(extra_owned_pub.xonly())
+            iscope_eo.taproot_internal_key = xonly
+            iscope_eo.taproot_bip32_derivations[xonly] = (
+                [],
+                DerivationPath(fp, extra_owned_path_ints),
+            )
+        else:
+            iscope_eo.bip32_derivations[extra_owned_pub] = DerivationPath(
+                fp, extra_owned_path_ints
+            )
+
     # --- output scopes (BIP32 derivations for the self/fp-only outputs)
     if self_out_pub is not None:
         oscope: OutputScope = psbt_obj.outputs[1]
@@ -381,6 +427,75 @@ def build_psbt_e_wsh_multisig(label: str) -> bytes:
     return psbt_obj.serialize()
 
 
+def build_psbt_m_mixed_singlesig_multisig(label: str) -> bytes:
+    """psbt_M — two owned inputs from two different signing sources:
+       0: singlesig P2WPKH at m/84'/0'/0'/0/0  (Native SegWit @ acct 0)
+       1: multisig P2WSH 2-of-2 at m/48'/0'/0'/2'/0/0 (matches ms_2of2)
+
+    Exercises the per-source review row when one PSBT mixes a registry
+    descriptor and a whitelist policy. Output is a single external
+    spend; total fee is 1000 sats.
+    """
+    seed_ours = bip39.mnemonic_to_seed(MNEMONIC)
+    seed_cosig = bip39.mnemonic_to_seed(MNEMONIC, password="cosigner")
+    root_ours = bip32.HDKey.from_seed(seed_ours, version=NET["xprv"])
+    root_cosig = bip32.HDKey.from_seed(seed_cosig, version=NET["xprv"])
+
+    # --- input 0: BIP84 singlesig
+    ss_path = parse_path("m/84'/0'/0'/0/0")
+    ss_pub = derive(root_ours, ss_path).key.get_public_key()
+    ss_spk = script.p2wpkh(ss_pub)
+
+    # --- input 1: P2WSH 2-of-2 sortedmulti
+    ms_path = parse_path("m/48'/0'/0'/2'/0/0")
+    ms_pub_ours = derive(root_ours, ms_path).key.get_public_key()
+    ms_pub_cosig = derive(root_cosig, ms_path).key.get_public_key()
+    sec_a, sec_b = sorted([ms_pub_ours.sec(), ms_pub_cosig.sec()])
+    witness_script = script.Script(
+        bytes([0x52])
+        + bytes([0x21]) + sec_a
+        + bytes([0x21]) + sec_b
+        + bytes([0x52])
+        + bytes([0xae])
+    )
+    ms_spk = script.p2wsh(witness_script)
+
+    txins = [
+        TransactionInput(txid=fake_prevout_txid(label + "_ss"), vout=0,
+                         sequence=0xFFFFFFFD),
+        TransactionInput(txid=fake_prevout_txid(label + "_ms"), vout=0,
+                         sequence=0xFFFFFFFD),
+    ]
+    total = INPUT_VALUE_SATS * 2
+    outputs = [
+        TransactionOutput(
+            value=total - FEE_SATS,
+            script_pubkey=script.address_to_scriptpubkey(EXTERNAL_BECH32),
+        ),
+    ]
+    tx = Transaction(version=2, vin=txins, vout=outputs, locktime=0)
+    psbt_obj = PSBT(tx)
+
+    # input 0: singlesig
+    iscope0 = psbt_obj.inputs[0]
+    iscope0.witness_utxo = TransactionOutput(value=INPUT_VALUE_SATS,
+                                             script_pubkey=ss_spk)
+    iscope0.bip32_derivations[ss_pub] = DerivationPath(
+        root_ours.my_fingerprint, ss_path)
+
+    # input 1: multisig
+    iscope1 = psbt_obj.inputs[1]
+    iscope1.witness_utxo = TransactionOutput(value=INPUT_VALUE_SATS,
+                                             script_pubkey=ms_spk)
+    iscope1.witness_script = witness_script
+    iscope1.bip32_derivations[ms_pub_ours] = DerivationPath(
+        root_ours.my_fingerprint, ms_path)
+    iscope1.bip32_derivations[ms_pub_cosig] = DerivationPath(
+        root_cosig.my_fingerprint, ms_path)
+
+    return psbt_obj.serialize()
+
+
 def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -395,6 +510,8 @@ def main() -> int:
         ("psbt_I_fp_only",              dict(in_path="m/84'/0'/0'/0/0", fp_only_out_path="m/1234'/0'/0'/0/0")),
         ("psbt_J_mixed_inputs",         dict(in_path="m/84'/0'/0'/0/0", extra_external_input=True)),
         ("psbt_K_expected_owned",       dict(in_path="m/84'/0'/0'/0/0", harness_out_path="m/1234'/0'/0'/0/0")),
+        ("psbt_L_multisource_singlesig", dict(in_path="m/84'/0'/0'/0/0",
+                                              extra_owned_input_path="m/84'/0'/3'/0/12")),
     ]
 
     for label, kwargs in fixtures:
@@ -404,11 +521,14 @@ def main() -> int:
         print(f"  wrote {path.relative_to(REPO_ROOT)}  ({len(data)} bytes)")
 
     # Multisig fixture (§6) — separate builder, different shape.
-    label = "psbt_E_wsh_multisig"
-    data = build_psbt_e_wsh_multisig(label)
-    path = OUT_DIR / f"{label}.bin"
-    path.write_bytes(data)
-    print(f"  wrote {path.relative_to(REPO_ROOT)}  ({len(data)} bytes)")
+    for label, builder in (
+        ("psbt_E_wsh_multisig", build_psbt_e_wsh_multisig),
+        ("psbt_M_mixed_singlesig_multisig", build_psbt_m_mixed_singlesig_multisig),
+    ):
+        data = builder(label)
+        path = OUT_DIR / f"{label}.bin"
+        path.write_bytes(data)
+        print(f"  wrote {path.relative_to(REPO_ROOT)}  ({len(data)} bytes)")
 
     return 0
 
