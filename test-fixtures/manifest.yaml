@@ -80,7 +80,7 @@ fixtures:
     type: psbt
     encoding: bbqr
     from_file: test-fixtures/raw/psbt_E_wsh_multisig.bin
-    note: Needs desc_wsh_2of2 registered first (§5).
+    note: P2WSH 2-of-2 spend at m/48'/0'/0'/2'/0/0; needs desc_wsh_2of2 registered first (§5).
 
   - label: psbt_F_nonstandard_purpose
     type: psbt

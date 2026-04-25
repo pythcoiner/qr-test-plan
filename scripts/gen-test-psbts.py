@@ -312,6 +312,75 @@ def build_psbt(
     return psbt_obj.serialize()
 
 
+def build_psbt_e_wsh_multisig(label: str) -> bytes:
+    """Build the §6 multisig fixture: spend a P2WSH 2-of-2 output that
+    matches the registered `desc_wsh_2of2` descriptor.
+
+    Single input at `m/48'/0'/0'/2'/0/0` (chain=0, idx=0 — first
+    receive address) of the test mnemonic + a derivable cosigner key
+    (test mnemonic + passphrase "cosigner"). The registry-classifier
+    in main/core/psbt.c::psbt_classify_input requires:
+
+      - witness_utxo populated with the P2WSH scriptPubKey (the
+        spk byte-compare path; see psbt_input_utxo_script()).
+      - witness_script populated with the inner sortedmulti script
+        (compared byte-for-byte against claim_regenerate(depth=1)).
+      - bip32_derivations[ours_pub] mapping our pubkey to its full
+        keypath (origin + multi_index + child_num). Cosigner deriv
+        is optional for classification but included for correctness.
+    """
+    seed_ours = bip39.mnemonic_to_seed(MNEMONIC)
+    seed_cosig = bip39.mnemonic_to_seed(MNEMONIC, password="cosigner")
+    root_ours = bip32.HDKey.from_seed(seed_ours, version=NET["xprv"])
+    root_cosig = bip32.HDKey.from_seed(seed_cosig, version=NET["xprv"])
+
+    full_path = parse_path("m/48'/0'/0'/2'/0/0")
+    pub_ours = derive(root_ours, full_path).key.get_public_key()
+    pub_cosig = derive(root_cosig, full_path).key.get_public_key()
+
+    # sortedmulti — sort the 33-byte SEC pubkeys lexicographically before
+    # building the witness script.
+    sec_a, sec_b = sorted([pub_ours.sec(), pub_cosig.sec()])
+    witness_script_bytes = (
+        bytes([0x52])              # OP_2 (m=2)
+        + bytes([0x21]) + sec_a    # 33-byte push pubkey A
+        + bytes([0x21]) + sec_b    # 33-byte push pubkey B
+        + bytes([0x52])            # OP_2 (n=2)
+        + bytes([0xae])            # OP_CHECKMULTISIG
+    )
+    witness_script = script.Script(witness_script_bytes)
+    p2wsh_spk = script.p2wsh(witness_script)
+
+    txin = TransactionInput(
+        txid=fake_prevout_txid(label),
+        vout=0,
+        sequence=0xFFFFFFFD,
+    )
+    outputs = [
+        TransactionOutput(
+            value=INPUT_VALUE_SATS - FEE_SATS,
+            script_pubkey=script.address_to_scriptpubkey(EXTERNAL_BECH32),
+        ),
+    ]
+
+    tx = Transaction(version=2, vin=[txin], vout=outputs, locktime=0)
+    psbt_obj = PSBT(tx)
+
+    iscope = psbt_obj.inputs[0]
+    iscope.witness_utxo = TransactionOutput(
+        value=INPUT_VALUE_SATS, script_pubkey=p2wsh_spk
+    )
+    iscope.witness_script = witness_script
+    iscope.bip32_derivations[pub_ours] = DerivationPath(
+        root_ours.my_fingerprint, full_path
+    )
+    iscope.bip32_derivations[pub_cosig] = DerivationPath(
+        root_cosig.my_fingerprint, full_path
+    )
+
+    return psbt_obj.serialize()
+
+
 def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -327,9 +396,6 @@ def main() -> int:
         ("psbt_J_mixed_inputs",         dict(in_path="m/84'/0'/0'/0/0", extra_external_input=True)),
         ("psbt_K_expected_owned",       dict(in_path="m/84'/0'/0'/0/0", harness_out_path="m/1234'/0'/0'/0/0")),
     ]
-    # psbt_E (wsh multisig) needs a real descriptor; skip for now
-    # (placeholder PSBT also doesn't help — the firmware expects
-    # the input to match the registered desc_wsh_2of2 byte-exactly).
 
     for label, kwargs in fixtures:
         data = build_psbt(label, **kwargs)
@@ -337,11 +403,13 @@ def main() -> int:
         path.write_bytes(data)
         print(f"  wrote {path.relative_to(REPO_ROOT)}  ({len(data)} bytes)")
 
-    print(
-        f"\nNote: psbt_E_wsh_multisig still needs a hand-crafted PSBT against "
-        f"the desc_wsh_2of2 descriptor (cosigner xpub must be real). Generate "
-        f"it offline once the descriptor is finalized."
-    )
+    # Multisig fixture (§6) — separate builder, different shape.
+    label = "psbt_E_wsh_multisig"
+    data = build_psbt_e_wsh_multisig(label)
+    path = OUT_DIR / f"{label}.bin"
+    path.write_bytes(data)
+    print(f"  wrote {path.relative_to(REPO_ROOT)}  ({len(data)} bytes)")
+
     return 0
 
 
