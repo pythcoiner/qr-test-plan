@@ -144,5 +144,5 @@ fixtures:
 
   - label: addr_registered_multisig
     type: plain
-    payload: "bc1q<REPLACE-WITH-wsh-2of2-ADDRESS-AT-0/0>"
-    note: Derived from desc_wsh_2of2 at multi_index=0, child=0.
+    payload: "bc1qm3ywpj57ygvvzme3ufvmc2k7j7yvc2dq04p9wd0rkk3cexchhj7syvphmc"
+    note: wsh(sortedmulti(2,...)) at desc_wsh_2of2 multi_index=0, child=0.

@@ -1305,8 +1305,8 @@ Required before §6, §7, §8's multisig row.
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
 ```
 
-- [ ] review identifies the registered descriptor `ms_2of2`
-- [ ] confirm → **1 signature added** (partial sig on 2-of-2)
+- [x] review identifies the registered descriptor `ms_2of2`
+- [x] confirm → **1 signature added** (partial sig on 2-of-2)
 
 ### 6.2 `psbt_M` — mixed singlesig + multisig (per-source review row)
 
@@ -1453,19 +1453,22 @@ per policy. Requires §5's `ms_2of2` registered first.
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
 ```
 
-- [ ] review screen shows TWO `Inputs(1):` rows:
+- [x] review screen shows TWO `Inputs(1):` rows:
       `Inputs(1): B 0.00 100 000 from Native SegWit @ account 0`
       `Inputs(1): B 0.00 100 000 from ms_2of2`
-- [ ] confirm → **2 signatures added** (our singlesig sig + our slot
+- [x] confirm → **2 signatures added** (our singlesig sig + our slot
       of the 2-of-2)
 
 ## 7. Addresses page — multisig source
 
 Home → Addresses.
 
-- [ ] `ms_2of2` source present
-- [ ] account spinner hidden for `ms_2of2`
-- [ ] row 0 = (compare to your offline-derived wsh 2-of-2 address at `0/0`)
+- [x] `ms_2of2` source present
+- [x] account spinner hidden for `ms_2of2`
+- [ ] row 0 = `bc1qm3ywpj57ygvvzme3ufvmc2k7j7yvc2dq04p9wd0rkk3cexchhj7syvphmc`
+      (`m/48'/0'/0'/2'/0/0` of `desc_wsh_2of2`)
+- [ ] row 1 = `bc1q08za58vv4d94tafuqtehaj9r4jxcxdh53ell304htlwpugv8a2dq7me2cc`
+      (`m/48'/0'/0'/2'/0/1`)
 
 ## 8. Address checker
 
@@ -1537,27 +1540,29 @@ Source = `ms_2of2`.
 
 #### QR: `addr_registered_multisig`
 
-**Payload:** `bc1q<REPLACE-WITH-wsh-2of2-ADDRESS-AT-0/0>`
+**Payload:** `bc1qm3ywpj57ygvvzme3ufvmc2k7j7yvc2dq04p9wd0rkk3cexchhj7syvphmc`
 > Derived from desc_wsh_2of2 at multi_index=0, child=0.
 
 ```text
-█████████████████████████████████
-██ ▄▄▄▄▄ █▀▀▄▄▀▄▀▄▀ ▀█ █ ▄▄▄▄▄ ██
-██ █   █ █  ▀▀▄▀▀▄▀▀▄▀ █ █   █ ██
-██ █▄▄▄█ ██ ▀  ▄▀▄  ▄▄██ █▄▄▄█ ██
-██▄▄▄▄▄▄▄█ ▀ ▀ █ █ █▄█▄█▄▄▄▄▄▄▄██
-██▄▀▀█▀█▄█▄█ ▄█▄█▀▀▄▀ █▄▄█▀▄  ███
-██▄ █▀▄█▄ ▄▄ ▀ ██ ▄▄▀▀▄▀▄  ▄█▀███
-██▄ █▀▀▀▄██▀▀ ▄▀▄▄▀█▄ ▀▀▄  ▀▀  ██
-██  ██▀ ▄▀█ ▄ █▄▄  ▄ ▀▄▀█▄▀▀▀ ███
-██▀███▄█▄▀▀▄██ ▄▀▄   ▀ ██▀ ▄█▄▀██
-██ ▄ ▄ █▄▀▄▀▀█▀▄▄▄▀▄█▄▀ ██  ██ ██
-██▄█▄▄▄▄▄█▀▄▀▀▀ █▄██▀▄ ▄▄▄ ▀▀▄███
-██ ▄▄▄▄▄ ██ ▄█ ▄▄ ██▄▄ █▄█  ██▀██
-██ █   █ ██▀▀█▄ ▄▄▀▄▀▄▄ ▄▄ █▄▄▀██
-██ █▄▄▄█ ██  ▀▀█▄▄██▀█ ▀▀▄ ▀▀▄▀██
-██▄▄▄▄▄▄▄█▄█▄███▄▄███▄█▄█▄███████
-▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+█████████████████████████████████████
+██ ▄▄▄▄▄ ███▀▄▀▄ ▀█▄ ▄ ██▄██ ▄▄▄▄▄ ██
+██ █   █ █  ▀█▀▀ ██▀▄█▄▄ ▀ █ █   █ ██
+██ █▄▄▄█ █  ▄▄ ▀▀▀▄▀▄▄▄▄▀▄▀█ █▄▄▄█ ██
+██▄▄▄▄▄▄▄█ ▀ █▄█ ▀▄█ █▄▀ ▀ █▄▄▄▄▄▄▄██
+██▄▀   ▄▄█▀██▀█▄ █▀ █  █ ▀█▀ ▄▄▄ ▀▀██
+██▀ ██▄█▄▄█▄█▀█▄▀▄ ▄ ▀▄▀▀▀███▀▀▄▀▀▀██
+███ █ ▄▀▄█ ▄▀█ ▀█▄▀▄▄▀▀▀▀▀█▀▀█▄▄▀█▀██
+██▀▄▄▀▀█▄ █▀██▄ ▄ █▄▀▀▄▀▄█  ▀▄█▀▀▄▀██
+██▄▀█ ▀█▄█▀ ▄▄▀▀▀▄▄▄▀▀▄▀ ▀▀ ▀█▄█▀█▀██
+██ ▀█▀▀▀▄█   █▀██▄▄▄██ ▀▀██▀▄▀▄  ▄▀██
+██ ████▄▄▀ ███ █▀█  █▀▀▀▄▀▀ ▀▀▄ ▀▄▀██
+██ █▀▀▄█▄ ▀▄▀ ▄█▄▄▀████▀▄█▄██ █▀ ▄▀██
+██▄█▄▄▄█▄▄▀▄▀▀▄▄ ▄▀▄▀ ▀▀ ▀ ▄▄▄ ▄▀  ██
+██ ▄▄▄▄▄ █▀█▄ ▀▄▀▄█▄▄█ ▀▀▄ █▄█    ███
+██ █   █ █ █  ▄██▄ ▄█  █▄█▄ ▄▄ █▀▀ ██
+██ █▄▄▄█ █▄▀ ▄█   ▄▄▄█ ▀███▀▄▄█▄ ████
+██▄▄▄▄▄▄▄█▄▄███▄██▄▄▄███▄▄▄▄▄█▄▄█▄███
+▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
 ```
 
 - [ ] result: found at `multi_index=0, child=0`
