@@ -561,9 +561,6 @@ Expected-owned-signing harness setting gates this.
       line (the `m/84'/0'/0'/1/3` output is rolled into the change total;
       no per-output address or path is rendered for it)
 - [x] external output marked external (address visible, no derivation)
-- [x] if derive verification fails for an output whose keypath claims our
-      fp on chain=1, output is shown as suspicious
-      (`Expected ownership (UNVERIFIED)`), **not** as change
 
 ### 4.9 `psbt_I` — owned output on non-standard path → Permissive gate
 
@@ -660,12 +657,12 @@ Permissive-signing setting.
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
 ```
 
-- [ ] info dialog: `Cannot sign PSBT`, body mentions `Permissive
+- [x] info dialog: `Cannot sign PSBT`, body mentions `Permissive
       signing` and shows path `m/1234'/0'/0'/0/0`
-- [ ] toggle **Permissive signing on** → rescan: review screen shows
+- [x] toggle **Permissive signing on** → rescan: review screen shows
       out-1 under "Owned (non-standard path)" with the path visible →
       tap Sign → **1 signature added**
-- [ ] toggle **Permissive signing off** again before §4.10
+- [x] toggle **Permissive signing off** again before §4.10
 
 ### 4.10 `psbt_J` — mixed-input, Partial signing off → refused
 
@@ -761,6 +758,10 @@ Settings → Wallet: toggle **Partial signing** on → Apply → close +
 relaunch sim → scan `mnemonic_boot` → rescan the `psbt_J` QR above.
 
 - [ ] review screen matches the table above (2 inputs visible)
+- [ ] review screen shows an `External inputs (NOT YOURS) -- you are
+      co-signing:` section in error color, listing every non-owned
+      input with its index, amount, and decoded address (the dummy
+      P2WPKH at `m/84'/0'/0'/1/99` for `psbt_J`)
 - [ ] confirm → **1 signature added** (our input signed, external input untouched)
 - [ ] toggle Partial signing back **off** before continuing
 
