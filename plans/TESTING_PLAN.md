@@ -464,14 +464,14 @@ Expected-owned-signing harness setting gates this.
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
 ```
 
-- [ ] info dialog: `Cannot sign PSBT`, body mentions `Expected-owned
+- [x] info dialog: `Cannot sign PSBT`, body mentions `Expected-owned
       signing` and shows the path `m/84'/0'/0'/0/0`
-- [ ] dismiss → no review screen
-- [ ] toggle **Expected-owned signing on** → rescan: review screen
+- [x] dismiss → no review screen
+- [x] toggle **Expected-owned signing on** → rescan: review screen
       shows the input as Expected-owned (UNVERIFIED) → tap Sign →
       **1 signature added** (user has been warned and explicitly
       opted in)
-- [ ] toggle **Expected-owned signing off** again before §4.8
+- [x] toggle **Expected-owned signing off** again before §4.8
 
 ### 4.8 `psbt_H` — output classification
 
@@ -479,7 +479,8 @@ Expected-owned-signing harness setting gates this.
   `bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu`
 - `out-0` —  89 000 sats, external
   `bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh`
-- `out-1` —  10 000 sats, **owned** at `m/84'/0'/0'/1/3` (path shown, no "change" label)
+- `out-1` —  10 000 sats, **change** at `m/84'/0'/0'/1/3` (collapsed into
+  the "Change: <total>" line; no per-output address or path shown)
   `bc1qv6vaedpeke2lxr3q0wek8dd7nzhut9w0eqkz9z`
 - `fee  ` —   1 000 sats
 
@@ -556,10 +557,13 @@ Expected-owned-signing harness setting gates this.
 ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
 ```
 
-- [x] review shows 2 outputs
-- [!] output at `m/84'/0'/0'/1/3` marked **owned**, path visible, no "change" label
-  NOTE: marked change and address displayed
-- [x] external output marked external (no derivation)
+- [x] review shows 1 outgoing spend + a single `Change: 0.00 010 000`
+      line (the `m/84'/0'/0'/1/3` output is rolled into the change total;
+      no per-output address or path is rendered for it)
+- [x] external output marked external (address visible, no derivation)
+- [x] if derive verification fails for an output whose keypath claims our
+      fp on chain=1, output is shown as suspicious
+      (`Expected ownership (UNVERIFIED)`), **not** as change
 
 ### 4.9 `psbt_I` — owned output on non-standard path → Permissive gate
 
