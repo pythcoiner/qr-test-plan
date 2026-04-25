@@ -26,10 +26,15 @@ MAX_PARTS = 1296  # 36^2
 # Single source of truth for the "is this small enough for one QR?"
 # threshold. Payloads at-or-under this raw-byte count render as a single
 # base64 QR; anything larger is split into BBQr frames whose per-chunk
-# raw size never exceeds this same value. Tuned for ASCII half-block
-# rendering on the simulator's webcam — psbt_B (234 B) reads cleanly,
-# psbt_H (279 B) did not.
-MAX_SINGLE_QR_RAW_BYTES = 240
+# raw size never exceeds this same value. Lowered from 240 → 150 after
+# the §6 multisig fixture (341 B at the old threshold = 2× 170-byte
+# frames) rendered too densely for the simulator's webcam to lock on.
+# 150 keeps the existing 2-frame splits for ~280 B fixtures (psbt_H/I/K
+# at 2× 140) which scanned reliably, and pushes 341 B into 3× 114 —
+# below the old 170-byte ceiling. Trade-off: small fixtures (e.g.
+# psbt_A at 187 B) now BBQr-split into 2 frames where they used to be
+# one base64 QR.
+MAX_SINGLE_QR_RAW_BYTES = 150
 
 
 def _base36_2(n: int) -> str:
