@@ -95,6 +95,30 @@ scripts/.venv/bin/python3 scripts/gen-qr.py --list
 scripts/.venv/bin/python3 scripts/gen-qr.py --all
 ```
 
+## Single-QR vs. BBQr threshold
+
+Each fixture is rendered either as **one base64 QR** or as a
+**multi-frame BBQr** depending on its raw payload size. The cutover
+is a single constant in `scripts/lib/bbqr_encode.py`:
+
+```python
+MAX_SINGLE_QR_RAW_BYTES = 240
+```
+
+- Payloads ≤ 240 B → one base64 QR.
+- Payloads > 240 B → BBQr split into frames whose per-chunk raw size
+  also stays ≤ 240 B (so each frame's rendered QR fits at roughly
+  the same screen width as a single-QR fixture).
+
+`recommend_single_vs_multi()` and the default `max_chunk_bytes` of
+`encode()` both reference this constant — change one number and
+`gen-qr.py` (and therefore `/qrtest regen`) re-routes every
+fixture on the next render.
+
+The 240-byte default was tuned empirically against an ASCII
+half-block QR rendered at typical text-editor zoom levels, scanned
+by a simulator webcam. Adjust if your reading setup differs.
+
 ## Hard rules the skill follows
 
 - Never hand-edit a QR text block — always regenerate via `gen-qr.py`.
