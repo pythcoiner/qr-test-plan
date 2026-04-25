@@ -21,31 +21,33 @@ fixtures:
     note: BIP39 test vector; Compact SeedQR = 16 bytes.
 
   # --- Multisig descriptor (loaded in §5 so §6-§8 can use it) ---
-  # Our xpub: m/48'/0'/0'/2' of the test mnemonic.
-  # Cosigner xpub: fixed dummy (replace the `xpubCOSIGNER` literal with a
-  # real xpub of your choice before first regeneration — the PSBT_E fixture
-  # must be crafted for THIS exact descriptor).
+  # Our xpub:      m/48'/0'/0'/2' of the test mnemonic (fp 73c5da0a).
+  # Cosigner xpub: m/48'/0'/0'/2' of the test mnemonic + passphrase
+  #                "cosigner" (fp d84a4668). Fixed/derivable so anyone
+  #                regenerating fixtures gets byte-identical descriptors.
+  # Body computed in scripts/compute-descriptors.py; the #<cksum> suffix is
+  # BIP-380.
 
   - label: desc_wsh_2of2
     type: plain
-    payload: "wsh(sortedmulti(2,[73c5da0a/48'/0'/0'/2']xpubOURS,[deadbeef/48'/0'/0'/2']xpubCOSIGNER))#<cksum>"
+    payload: "wsh(sortedmulti(2,[73c5da0a/48'/0'/0'/2']xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf/<0;1>/*,[d84a4668/48'/0'/0'/2']xpub6Dc5Wc7vJRy1NmjkzggxYdbNJA4Ue9jxC4c88Me1MFNfEfeubuTV6m2FibPJjNkYYeJsKELqjzxnib1C8CsPdmUwTrgxc4J61zR7D5kCkjT/<0;1>/*))#a49arp8a"
     note: Multisig; no WARN expected (purpose 48 under wsh is the standard convention).
 
   # --- Descriptor registration WARN-dialog fixtures (§9) ---
 
   - label: desc_wpkh_custom_purpose99
     type: plain
-    payload: "wpkh([73c5da0a/99'/0'/0']xpubCUSTOM99/<0;1>/*)#<cksum>"
+    payload: "wpkh([73c5da0a/99'/0'/0']xpub6DMpxtQicx4d3hgTbvW8FTy5poqUmYqah5ZLCLUxLbBvvX5625FVEBJbSkthgdH8dGkMv4YuqdzUCWtsZn5gqd8QswEuQFgEYVxAKT7p2sk/<0;1>/*)#c7h5pyry"
     note: Purpose 99 — NA (no WARN; purpose outside standard table).
 
   - label: desc_tr_mismatch_purpose84
     type: plain
-    payload: "tr([73c5da0a/84'/0'/0']xpubTR84/<0;1>/*)#<cksum>"
+    payload: "tr([73c5da0a/84'/0'/0']xpub6CatWdiZiodmUeTDp8LT5or8nmbKNcuyvz7WyksVFkKB4RHwCD3XyuvPEbvqAQY3rAPshWcMLoP2fMFMKHPJ4ZeZXYVUhLv1VMrjPC7PW6V/<0;1>/*)#ue0ngsr3"
     note: Purpose 84 under tr — WARN expected.
 
   - label: desc_wsh_mismatch_purpose86
     type: plain
-    payload: "wsh(sortedmulti(2,[73c5da0a/86'/0'/0']xpubWSH86A,[deadbeef/86'/0'/0']xpubWSH86B))#<cksum>"
+    payload: "wsh(sortedmulti(2,[73c5da0a/86'/0'/0']xpub6BgBgsespWvERF3LHQu6CnqdvfEvtMcQjYrcRzx53QJjSxarj2afYWcLteoGVky7D3UKDP9QyrLprQ3VCECoY49yfdDEHGCtMMj92pReUsQ/<0;1>/*,[d84a4668/86'/0'/0']xpub6BrN1MH7dPmPRoK6DRgNeF5wfY4My9YqtW9WpSjJUM4ykTEARB6nXFWaKXSnjZZHmp5qS3japmSLfUu6zkKbVibpQTEBtu5GaNjks9Ui99a/<0;1>/*))#zyf2wsh8"
     note: Purpose 86 under wsh — WARN expected.
 
   # --- PSBT signing fixtures (§4 + §6) ---
