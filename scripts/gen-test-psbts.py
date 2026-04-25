@@ -130,9 +130,36 @@ def build_psbt(
     else:
         in_spk_in_psbt = in_spk
 
+    # Legacy purposes (P2PKH=44, P2SH-P2WPKH=49) require a full prev tx
+    # in the input scope (`non_witness_utxo`) for libwally to compute
+    # the legacy sighash. Build a synthetic one whose vout 0 carries
+    # the input's scriptPubKey + value, then use its real txid as the
+    # spend's prevout. Segwit/taproot inputs keep the deterministic
+    # `fake_prevout_txid` since `witness_utxo` alone is sufficient.
+    prev_tx = None
+    if in_purpose in (44, 49):
+        prev_tx = Transaction(
+            version=2,
+            vin=[
+                TransactionInput(
+                    txid=b"\x00" * 32,
+                    vout=0xFFFFFFFF,
+                    sequence=0xFFFFFFFF,
+                    script_sig=script.Script(b"\x01" + label[:1].encode() or b"\x01\x42"),
+                )
+            ],
+            vout=[
+                TransactionOutput(value=INPUT_VALUE_SATS, script_pubkey=in_spk_in_psbt),
+            ],
+            locktime=0,
+        )
+        in_txid = prev_tx.txid()
+    else:
+        in_txid = fake_prevout_txid(label)
+
     # --- unsigned tx skeleton
     txin = TransactionInput(
-        txid=fake_prevout_txid(label),
+        txid=in_txid,
         vout=0,
         sequence=0xFFFFFFFD,  # RBF
     )
@@ -231,7 +258,14 @@ def build_psbt(
         value=INPUT_VALUE_SATS,
         script_pubkey=in_spk_in_psbt,
     )
-    iscope.witness_utxo = fake_witness_utxo
+    if prev_tx is not None:
+        # Legacy (P2PKH/P2SH-P2WPKH): non_witness_utxo only. libwally's
+        # psbt sighash routing treats any input carrying witness_utxo as
+        # segwit-v0 (psbt.c:utxo_from_input + sighash_type), so leaving
+        # witness_utxo set on a legacy input produces an invalid sighash.
+        iscope.non_witness_utxo = prev_tx
+    else:
+        iscope.witness_utxo = fake_witness_utxo
 
     # BIP32 derivation fields: taproot inputs use PSBT_IN_TAP_* (0x16/0x17)
     # instead of the segwit-shaped PSBT_IN_BIP32_DERIVATION (0x06).
