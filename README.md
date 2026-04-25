@@ -26,6 +26,70 @@ its descriptor-rework testing matured.
   fresh-initialized device. A plan file contains multiple scenarios
   as `## Scenario N:` blocks; each is independently runnable.
 
+## Plan ↔ fixture data model
+
+### What's hand-authored in the plan
+
+- The scenario/step hierarchy: `## Scenario N: <name>` and
+  `### Step N.M: <title>`
+- Per-scenario preamble prose (between a `## Scenario` heading and
+  its first `### Step`)
+- Per-step context prose (between a `### Step` heading and the
+  first `#### QR:` marker)
+- Input/output/fee bullet lists
+- Outcome checklist after the QR block: `[ ]` / `[x]` / `[!]` / `[~]`,
+  including all checkbox state — never overwritten by regen
+
+### What's regenerated from fixtures
+
+For every `#### QR: \`<label>\`` heading in the plan, `/qrtest regen`
+takes the slice between that heading and the next heading at the
+same or shallower depth, and replaces it entirely with
+`gen-qr.py <label>`'s output:
+
+- `**Payload:** …` preview line (e.g. `Base64 PSBT · 187 bytes raw → 252 chars base64`)
+- `> note` line (from the manifest entry's `note:` field)
+- The fenced ASCII QR block — single-frame for ≤ 240 B payloads, or
+  `##### frame N/M` blocks for multi-frame BBQr (see threshold
+  section below)
+
+Nothing else in the plan is touched. Hand-authored prose around the
+QR block, and especially `[ ]` / `[x]` / `[!]` / `[~]` state, are
+preserved byte-for-byte across runs.
+
+### How fixtures are referenced
+
+One marker, one syntax:
+
+    #### QR: `<label>`
+
+`<label>` must match an entry in `test-fixtures/manifest.yaml`. A
+step may include zero or more `#### QR:` markers — pure-observation
+steps reference no fixtures; multi-scan steps include several.
+
+### Annotated example
+
+    ### Step 4.1: psbt_A — BIP84 account 3 → sign     ← hand-authored
+
+    - `in ` — 100 000 sats, **owned** at `m/84'/0'/3'/0/12`   ← hand-authored
+    - `out` —  99 000 sats, external                         ← hand-authored
+    - `fee` —   1 000 sats                                   ← hand-authored
+
+    #### QR: `psbt_A_bip84_acct3`                            ← marker (hand-authored)
+
+    **Payload:** `Base64 PSBT · 187 bytes raw → 252 chars base64`  ┐
+    > Input m/84'/0'/3'/0/12 — sign (account 3, not 0).            │  regen-managed
+                                                                   │  (this whole
+    ```text                                                        │   slice is
+    █████████ … █████████                                          │   replaced on
+    ██ ▄▄▄▄▄ █ … █ ▄▄▄▄▄ ██                                       │   every /qrtest
+    …                                                              │   regen)
+    ▀▀▀▀▀▀▀▀▀ … ▀▀▀▀▀▀▀▀▀                                         │
+    ```                                                            ┘
+
+    - [x] review screen matches the table above              ← hand-authored, state preserved
+    - [x] confirm → **1 signature added**                    ← hand-authored, state preserved
+
 ## Layout
 
 ```

@@ -1,15 +1,6 @@
 # descriptor-rework — Testing Plan
 
-End-to-end test checklist for the descriptor rework. Runs on either:
-- the **desktop simulator** (webcam build, `just sim-webcam <board>`), or
-- a **fresh physical device** (ESP32-P4 Waveshare; `just flash <board>`).
-
-Both start with empty flash + SD. The plan walks you through PIN setup,
-mnemonic entry, and every descriptor load as explicit steps. Tests run
-linearly — state accumulates in the expected way, no resets required
-except §10 (which is explicitly destructive).
-
-Legend: `[ ]` pending · `[x]` pass · `[~]` skipped.
+Legend: `[ ]` pending · `[x]` pass · `[!]` fail · `[~]` skipped.
 
 Reference values below assume the BIP39 test mnemonic
 `abandon abandon abandon abandon abandon abandon abandon abandon
@@ -19,8 +10,7 @@ abandon abandon abandon about` (mainnet fingerprint `73c5da0a`).
 
 ## 1. Bootstrap — fresh device
 
-- Power the device / launch the sim: `just sim-webcam wave_35` (or
-  `just flash wave_35 && just monitor wave_35` on hardware).
+- Boot the device from a clean state (empty flash + storage).
 - Follow the on-screen PIN-setup wizard. Pick PIN `1234` for this run
   (any PIN works; the rest of the plan doesn't depend on the value).
 - On the mnemonic menu, choose **Load → From QR** and scan:
@@ -103,9 +93,6 @@ the account number — a modal opens for entering an account index.
 - [x] modal rejects (or refuses to apply) any value ≥ 100
 
 ## 4. PSBT signing — singlesig (permissive=off)
-
-Permissive-signing toggle must be **off** (default). Return to the
-Scan page for each PSBT.
 
 ### 4.1 `psbt_A` — BIP84 account 3 → sign
 
@@ -663,8 +650,6 @@ outright — no review screen, no confirm button.
   `bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh`
 - `fee ` —   1 000 sats
 
-Partial-signing toggle must be **off** (default). Scan the QR.
-
 #### QR: `psbt_J_mixed_inputs` — multi-frame BBQr
 
 **Payload:** `BBQr base32 · 263 bytes raw · 2 frames`
@@ -850,7 +835,7 @@ exercised via an output instead of an input).
 
 ## 5. Load the multisig descriptor
 
-Required before §6, §7, §8's multisig row. Scan:
+Required before §6, §7, §8's multisig row.
 
 #### QR: `desc_wsh_2of2` — wsh(sortedmulti,2,ours,cosigner)
 
@@ -906,8 +891,7 @@ Required before §6, §7, §8's multisig row. Scan:
 
 ## 7. Addresses page — multisig source
 
-Navigate to Home → Addresses. Source dropdown should now list `ms_2of2`
-in addition to the four singlesig sources.
+Home → Addresses.
 
 - [ ] `ms_2of2` source present
 - [ ] account spinner hidden for `ms_2of2`
@@ -1017,10 +1001,6 @@ Paste (not QR) a Sparrow-derived address at `m/84'/0'/0'/0/60`, source
 - [ ] click Page → page 2 finds it (range 50..99)
 
 ## 9. Descriptor registration — WARN dialog
-
-Each sub-test scans a QR and exercises the validator's WARN-dialog
-gating. These entries persist after confirmation; they are cleaned up
-in §10.
 
 ### 9.1 `desc_tr_mismatch_purpose84` → WARN + Cancel
 
@@ -1135,11 +1115,12 @@ Rescan the same QR (use a distinct id, e.g., `tr_warn_ok`).
 
 - [ ] 3 entries now
 
-- close + relaunch sim (no `sim-reset`):
+- Restart the device (warm reboot — no flash wipe):
   - [ ] 3 entries persist
   - [ ] fingerprint still `73C5 DA0A` on home screen
 
-- wipe flash (Settings → Wipe device / on sim: close sim + `just sim-reset`):
+- Wipe flash (Settings → Wipe device on hardware, or your
+  simulator's equivalent reset command):
   - [ ] device returns to PIN-setup wizard
   - [ ] Registered descriptors is empty after a fresh bootstrap
 
