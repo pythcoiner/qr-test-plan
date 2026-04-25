@@ -1,8 +1,9 @@
-# descriptor-rework test fixtures manifest.
+# Test fixtures manifest (example: Kern descriptor-rework).
 #
-# Consumed ONE-TIME by scripts/gen-test-plan.py to produce the committed
-# .cm/spec/TESTING_PLAN.md. Testers don't run the generator; they just read
-# the markdown.
+# Consumed by scripts/gen-qr.py to render each labeled fixture as an
+# ASCII-half-block QR. The /qrtest regen subcommand splices those
+# QR blocks back into plans/TESTING_PLAN.md. Testers don't run the
+# generator directly; they just read the rendered plan.
 #
 # Test mnemonic: the well-known BIP39 test vector
 #   "abandon abandon abandon abandon abandon abandon abandon abandon

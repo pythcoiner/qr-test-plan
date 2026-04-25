@@ -3,7 +3,8 @@
 
 Reads test-fixtures/manifest.yaml and renders the requested fixture's
 QR. Output goes to stdout only — this tool never modifies
-.cm/spec/TESTING_PLAN.md (which is hand-edited).
+plans/TESTING_PLAN.md (which is hand-edited; the /qrtest regen
+subcommand splices stdout from this script back into the plan).
 
 Examples:
 
