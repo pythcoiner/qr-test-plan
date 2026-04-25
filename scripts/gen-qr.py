@@ -61,8 +61,19 @@ def render_fixture(entry: dict, *, dark_theme: bool) -> tuple[str, list[str]]:
 
     if kind == "plain":
         payload = entry["payload"]
-        preview = payload if len(payload) <= 200 else payload[:199] + "…"
-        return preview, [_qr(payload)]
+        # Plain text follows the same single-vs-BBQr threshold as PSBTs.
+        # Above MAX_SINGLE_QR_RAW_BYTES the payload is split into BBQr
+        # file_type='U' (unicode) frames so each individual QR stays at
+        # a scannable density. Below the threshold, emit the payload
+        # verbatim as a single QR.
+        raw = payload.encode("utf-8")
+        strategy, _ = bbqr_encode.recommend_single_vs_multi(len(raw))
+        if strategy == "single":
+            preview = payload if len(payload) <= 200 else payload[:199] + "…"
+            return preview, [_qr(payload)]
+        frames = bbqr_encode.encode(raw, file_type="U")
+        preview = f"BBQr base32 · {len(raw)} bytes raw · {len(frames)} frames"
+        return preview, [_qr(f) for f in frames]
 
     if kind == "compact_seedqr":
         raw = _compact_seedqr_payload(entry["entropy_hex"])
